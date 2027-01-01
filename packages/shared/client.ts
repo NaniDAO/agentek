@@ -108,7 +108,9 @@ export interface BaseTool<TArgs = any, TResult = any> {
   name: string;
   description: string;
   parameters: z.ZodObject<Record<string, z.ZodType<any, any>>>;
-  execute: (client: AgentekClient, args: TArgs) => Promise<TResult>;
+  /** Opt in only for reads that bound their own execution and cleanup after abort. */
+  handlesAbort?: boolean;
+  execute: (client: AgentekClient, args: TArgs, signal?: AbortSignal) => Promise<TResult>;
   supportedChains?: Chain[];
 }
 
@@ -657,7 +659,7 @@ export class AgentekClient {
     return this.getSolanaRuntime().executeSolanaTransaction(transaction, blockhash, lastValidBlockHeight);
   }
 
-  public async execute(method: string, args: any, context?: { requestId: string }): Promise<any> {
+  public async execute(method: string, args: any, context?: { requestId?: string; signal?: AbortSignal }): Promise<any> {
     const tool = this.tools.get(method);
     if (!tool) {
       throw new Error(`Tool ${method} not found`);
@@ -703,7 +705,7 @@ export class AgentekClient {
       }
     }
     try {
-      const result = sanitizeToolOutput(wireValue(await tool.execute(this, validatedArgs.data)), this);
+      const result = sanitizeToolOutput(wireValue(await tool.execute(this, validatedArgs.data, context?.signal)), this);
       if (requestId) await this.requestStore!.complete(requestId, fingerprint!, result);
       return result;
     } catch (error) { throw this.safeError(error); }
@@ -726,14 +728,14 @@ export function createTool<T extends z.ZodObject<any>, R>({
   name: string;
   description: string;
   parameters: T;
-  execute: (client: AgentekClient, args: z.infer<T>) => Promise<R>;
+  execute: (client: AgentekClient, args: z.infer<T>, signal?: AbortSignal) => Promise<R>;
   supportedChains?: Chain[];
 }): BaseTool<z.input<T>, R> {
   return {
     name,
     description,
     parameters,
-    execute: async (client, args) => {
+    execute: async (client, args, signal) => {
       assertToolInput(args);
       const parsed = parameters.parse(args);
       if (parsed.chainId !== undefined) {
@@ -745,7 +747,7 @@ export function createTool<T extends z.ZodObject<any>, R>({
           if (typeof client?.authorizeAction !== "function") throw new Error("A trusted host authorization callback is required for publication");
           await client.authorizeAction("publish", { tool: name, arguments: parsed });
         }
-        return sanitizeToolOutput(await execute(client, parsed), client);
+        return sanitizeToolOutput(await execute(client, parsed, signal), client);
       } catch (error) {
         if (typeof client?.safeError === "function") throw client.safeError(error);
         if (error && typeof error === "object" && ("shortMessage" in error || "metaMessages" in error)) throw sanitizeToolError(error, client);

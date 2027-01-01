@@ -3,6 +3,27 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 describe("packaged MCP submission boundary", () => {
+  it("exposes only a public query for the optional Parallel tool", () => {
+    const messages = [
+      { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18",
+        capabilities: {}, clientInfo: { name: "fixture", version: "1" } } },
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: "tools/list" },
+    ];
+    const child = spawnSync(process.execPath, [fileURLToPath(new URL("./dist/index.mjs", import.meta.url))], {
+      env: { PATH: process.env.PATH, AGENTEK_INTEGRATIONS: "parallel" },
+      input: messages.map(message => JSON.stringify(message)).join("\n") + "\n",
+      encoding: "utf8", timeout: 15_000,
+    });
+    expect(child.status, child.stderr).toBe(0);
+    const responses = child.stdout.trim().split("\n").map(line => JSON.parse(line));
+    const { tools } = responses.find(message => message.id === 2).result;
+    const search = tools.find(tool => tool.name === "parallelWebSearch");
+    expect(Object.keys(search.inputSchema.properties)).toEqual(["query"]);
+    expect(search.inputSchema.required).toEqual(["query"]);
+    expect(tools.some(tool => tool.name === "askPerplexitySearch")).toBe(false);
+  }, 20_000);
+
   it.each(["index.mjs", "index.cjs"])("bounds inputs before SDK validation (%s)", file => {
     const messages = [
       {jsonrpc: "2.0", id: 1, method: "initialize", params: {protocolVersion: "2024-11-05",

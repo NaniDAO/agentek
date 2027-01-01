@@ -1,12 +1,12 @@
 import type { BaseTool, SolanaConfig } from "./client.js";
 import type { TwitterToolsConfig } from "./twitter/index.js";
 
-export type OptionalIntegration = "solana" | "x402" | "web" | "twitter";
-const supported = new Set<string>(["solana", "x402", "web", "twitter"]);
+export type OptionalIntegration = "solana" | "x402" | "web" | "twitter" | "parallel";
+const supported = new Set<string>(["solana", "x402", "web", "twitter", "parallel"]);
 
 export function parseIntegrations(value = ""): OptionalIntegration[] {
   const names = [...new Set(value.split(",").map(name => name.trim()).filter(Boolean))];
-  for (const name of names) if (!supported.has(name)) throw new Error(`Unknown integration: ${name}. Expected solana, x402, web, or twitter`);
+  for (const name of names) if (!supported.has(name)) throw new Error(`Unknown integration: ${name}. Expected solana, x402, web, twitter, or parallel`);
   return names as OptionalIntegration[];
 }
 
@@ -30,6 +30,7 @@ export async function loadIntegrations(names: readonly OptionalIntegration[], co
           tools.push(scrapeWebContent);
           break;
         }
+        case "parallel": tools.push((await import("./search/parallel.js")).parallelWebSearch); break;
         case "twitter": tools.push(...await (await import("./twitter/index.js")).twitterTools(config.twitter ?? {})); break;
       }
     } catch (error) {
