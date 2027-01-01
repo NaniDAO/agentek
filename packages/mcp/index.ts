@@ -126,9 +126,9 @@ async function main() {
         description: tool.description,
         inputSchema: tool.parameters,
       },
-      async (args) => {
+      async (args, extra) => {
         try {
-        const execution = agentekClient.execute(name, args);
+        const execution = agentekClient.execute(name, args, tool.handlesAbort ? { signal: extra.signal } : undefined);
         // A Solana transfer may already be submitted when a wrapper timer
         // fires. Do not return a retryable-looking timeout for irreversible
         // operations; their result carries an explicit confirmationStatus.

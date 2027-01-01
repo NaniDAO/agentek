@@ -7,6 +7,7 @@ import { mainnet } from "viem/chains";
 
 // Importing core must not evaluate optional modules, even in a full workspace.
 vi.mock("@solana/web3.js", () => { throw new Error("Unexpected Solana SDK load"); });
+vi.mock("./search/parallel.js", () => { throw new Error("Unexpected Parallel load"); });
 vi.mock("cheerio", () => { throw new Error("Unexpected scraper load"); });
 vi.mock("@x402/evm", () => { throw new Error("Unexpected payment SDK load"); });
 
@@ -17,7 +18,7 @@ describe("optional integration boundaries", () => {
     expect(names).toContain("getQuote");
     expect(names).toContain("resolveWNS");
     expect(names).toContain("webPageExtractor");
-    for (const name of ["getSolBalance", "x402Fetch", "scrapeWebContent", "getHomeTimeline"]) expect(names).not.toContain(name);
+    for (const name of ["getSolBalance", "x402Fetch", "scrapeWebContent", "getHomeTimeline", "parallelWebSearch"]) expect(names).not.toContain(name);
   });
   it("requires explicit integration selection and deduplicates names", async () => {
     expect(parseIntegrations()).toEqual([]);

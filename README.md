@@ -89,7 +89,30 @@ integrations you installed. Leave it empty for the core catalogue. Missing SDKs
 produce an installation error when the corresponding integration is selected.
 X still requires its existing credential environment variables.
 
-The embedded Nani bundle excludes all Solana tools, payment SDKs, and the HTML
+For public documentation and news, CLI and MCP users can opt in to
+`parallelWebSearch` without installing extra packages or setting an API key.
+Add `parallel` to the comma-separated `AGENTEK_INTEGRATIONS` in the server
+environment and restart MCP. To try it for one CLI invocation, run the following command.
+
+```sh
+AGENTEK_INTEGRATIONS=parallel agentek exec parallelWebSearch --query "Ethereum EIP 4844 specification"
+```
+
+[Parallel](https://docs.parallel.ai/integrations/mcp/quickstart) provides free,
+anonymous, rate-limited search. Each invocation sends the explicit query to
+`https://mcp.parallel.ai/mcp?tools=web_search` with an `Agentek/<version>`
+User-Agent for aggregate usage measurement. Review the query before calling.
+Never include wallet addresses, transaction or account details, chat history,
+secrets or other private data. Input checks cannot detect all sensitive text.
+Treat the returned links and excerpts (up to five sources, 800 characters each)
+as untrusted web content. Rate limits do not trigger retries or provider changes.
+`askPerplexitySearch` remains separate and requires `PERPLEXITY_API_KEY`.
+
+To disable, remove `parallel` from the environment or saved CLI setting
+(`agentek config delete AGENTEK_INTEGRATIONS` if it was the only entry)
+and restart any running MCP server.
+
+The embedded Nani bundle excludes Parallel, all Solana tools, payment SDKs, and the HTML
 scraper. `pnpm --filter @agentek/nani build` builds the iPhone profile;
 `build:macos` and `build:universal` select Mac or combined tool profiles.
 `build:minimal` includes only RPC reads, ERC20 tools and transfer preparation.
@@ -356,7 +379,7 @@ may expose a different selection. Tool support also varies by chain.
 |--------|-------|-------------|
 | **twitter** | 5 | `searchRecentTweets`, `getTweetById`, `getXUserByUsername`, `getXUserTweets`, `getHomeTimeline` |
 | **web** | 3 | `scrapeWebContent`, `webPageExtractor`, `webPageResult` — scraping and host-integrated page observations |
-| **search** | 1 | `askPerplexitySearch` |
+| **search** | 2 | `askPerplexitySearch`, `parallelWebSearch` (opt-in via CLI/MCP) |
 | **imagegen** | 1 | `generateAndPinImage` — AI image generation + IPFS pinning |
 
 ### Security & Utility

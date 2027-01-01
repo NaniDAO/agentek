@@ -53,11 +53,15 @@ export async function handleExec(
   const flags = parseFlags(flagArgs, tool!.parameters);
 
   try {
-    const execution = agentekClient.execute(toolName, flags, requestId ? { requestId } : undefined);
+    // Allow bounded reads to finish cleanup before outputError exits the process.
+    const handlesAbort = tool!.handlesAbort && !isNonCancellableTool(tool!);
+    const execution = agentekClient.execute(toolName, flags, handlesAbort
+      ? { signal: AbortSignal.timeout(timeoutMs) }
+      : requestId ? { requestId } : undefined);
     // These calls may have crossed the irreversible submission boundary when
     // the timer fires. Waiting for their explicit confirmationStatus is safer
     // than reporting a timeout that invites a duplicate retry.
-    const result = isNonCancellableTool(tool!)
+    const result = handlesAbort || isNonCancellableTool(tool!)
       ? await execution
       : await withTimeout(execution, timeoutMs, toolName);
     if (failedResult(result)) outputError("Tool returned no successful result", { code: "EXECUTION_ERROR", details: result });

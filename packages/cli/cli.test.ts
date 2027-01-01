@@ -362,6 +362,12 @@ describe("CLI — list", () => {
     expect(names).toContain("getBlockNumber");
     expect(names).toContain("getBalance");
     expect(names).toContain("resolveENS");
+    expect(names).not.toContain("parallelWebSearch");
+  }, TEST_TIMEOUT);
+
+  it("lists both search tools only with their respective opt-ins", async () => {
+    const { stdout } = await run(["list"], { AGENTEK_INTEGRATIONS: "parallel", PERPLEXITY_API_KEY: "fixture" });
+    expect(parseJson(stdout)).toEqual(expect.arrayContaining(["parallelWebSearch", "askPerplexitySearch"]));
   }, TEST_TIMEOUT);
 });
 
